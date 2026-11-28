@@ -395,7 +395,16 @@ pub fn download(name: &str, bytes: &[u8]) -> Result<(), String> {
     let a: web_sys::HtmlAnchorElement = doc.create_element("a").map_err(err)?.dyn_into().map_err(|_| "no anchor".to_string())?;
     a.set_href(&url);
     a.set_download(name);
+    // In the document while it is clicked: some browsers ignore a click on a detached link.
+    let _ = a.set_attribute("style", "display:none");
+    let body = doc.body();
+    if let Some(body) = &body {
+        let _ = body.append_child(&a);
+    }
     a.click();
+    if let Some(body) = &body {
+        let _ = body.remove_child(&a);
+    }
     // Let the browser start the download before the URL goes.
     let revoke = Closure::once_into_js(move || {
         let _ = web_sys::Url::revoke_object_url(&url);
