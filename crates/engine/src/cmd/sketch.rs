@@ -1452,6 +1452,20 @@ fn place_point(sk: &mut Sketch, i: Option<&usize>, exprs: PointExprs) {
     }
 }
 
+/// Holds sketch point `i` where it is. A shape placed by parameters is placed whole: a corner
+/// typed as plain numbers beside one typed as expressions stays where it was typed, or the
+/// solver moves it when a parameter changes, and the shape recalculated is not the shape built
+/// at that size.
+fn hold_point(sk: &mut Sketch, i: Option<&usize>) {
+    if let Some(q) = i.and_then(|i| sk.points.get_mut(*i)) {
+        q.fixed = true;
+    }
+}
+
+fn placed(exprs: &PointExprs) -> bool {
+    exprs.x.is_some() || exprs.y.is_some()
+}
+
 fn rect_two_point(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "sketch.rectangle.two_point";
     let ((a, ea), (b, eb)) = (corner_arg(&s.doc, p, "p0", cmd)?, corner_arg(&s.doc, p, "p1", cmd)?);
@@ -1467,6 +1481,10 @@ fn rect_two_point(s: &mut Session, p: &Value) -> Result<Value> {
         let (l, pts) = polygon_lines(sk, &[lo, Vec2::new(hi.x, lo.y), hi, Vec2::new(lo.x, hi.y)])?;
         place_point(sk, pts.first(), PointExprs { x: lo_x.clone(), y: lo_y.clone() });
         place_point(sk, pts.get(2), PointExprs { x: hi_x.clone(), y: hi_y.clone() });
+        if placed(&ea) || placed(&eb) {
+            hold_point(sk, pts.first());
+            hold_point(sk, pts.get(2));
+        }
         let mut cons = rect_constraints(sk, &l)?;
         mark_construction(sk, &l, p);
         cons.extend(connect_points(sk, first, p)?);
@@ -1559,7 +1577,11 @@ fn rect_center(s: &mut Session, p: &Value) -> Result<Value> {
             (true, false) => 1,
             (false, false) => 0,
         };
+        let by_parameters = placed(&ec) || placed(&ek);
         place_point(sk, pts.get(at), ek);
+        if by_parameters {
+            hold_point(sk, pts.get(at));
+        }
         let mut cons = rect_constraints(sk, &l)?;
         // Both diagonals (construction), the centre at their crossing. Only the first carries
         // the midpoint constraint: diagonals of a parallelogram bisect each other, so a second
@@ -1574,6 +1596,9 @@ fn rect_center(s: &mut Session, p: &Value) -> Result<Value> {
             }
             let cp = sk.add_point(c, None)?;
             place_point(sk, Some(&cp), ec);
+            if by_parameters {
+                hold_point(sk, Some(&cp));
+            }
             cons.push(add_c(sk, ConstraintKind::Midpoint { p: cp, l: diag })?);
         }
         mark_construction(sk, &l, p);

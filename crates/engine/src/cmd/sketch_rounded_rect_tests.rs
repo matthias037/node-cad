@@ -171,3 +171,22 @@ fn corners_typed_as_expressions_follow_their_parameters() {
     let too_big = s.execute("sketch.rectangle.rounded", &json!({"p0": [0, 0], "p1": ["W", "H / 4"], "radius": 3}));
     assert!(too_big.is_err(), "radius 3 mm on a 5 mm side: {too_big:?}");
 }
+
+/// A corner typed as plain numbers beside a corner typed as expressions stays where it was typed
+/// when a parameter changes: the rectangle recalculated is the one built at that size.
+#[test]
+fn a_corner_typed_as_numbers_stays_put_when_the_other_follows_a_parameter() {
+    let mut s = sketch();
+    run(&mut s, "parameters.add", json!({"name": "NX", "expression": "1", "unit": ""}));
+    run(&mut s, "sketch.rectangle.rounded", json!({"p0": ["1.45", "1.45"], "p1": ["42*NX-1.45", "40.55"], "radius": 3}));
+    let area = |s: &mut Session| {
+        let si = run(s, "sketch.inspect", json!({}));
+        si["profiles"][0]["area_mm2"].as_f64().unwrap_or(f64::NAN)
+    };
+    let corners = (4.0 - std::f64::consts::PI) * 9.0;
+    let a = area(&mut s);
+    assert!((a - (39.1 * 39.1 - corners)).abs() < 1e-6, "area {a}");
+    run(&mut s, "parameters.change", json!({"name": "NX", "expression": "2"}));
+    let a = area(&mut s);
+    assert!((a - (81.1 * 39.1 - corners)).abs() < 1e-6, "area after NX = 2: {a}");
+}
