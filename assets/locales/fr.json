@@ -553,6 +553,7 @@
   "Nothing yet: make a setup, a tool and an operation": "Rien pour l'instant : créez un montage, un outil et une opération",
   "NØDE CAD cannot submit reports directly. Submit on GitHub; no token is needed in the app.": "NØDE CAD ne peut pas soumettre directement les rapports. Soumettez-les sur GitHub ; aucun jeton n'est nécessaire dans l'application.",
   "NØDE CAD closed before these designs were saved. Their last autosave can be opened.": "NØDE CAD s'est fermé avant l'enregistrement de ces conceptions. Leur dernier enregistrement automatique peut être ouvert.",
+  "NØDE IA is no longer offered. Plug in your own AI: Help > Connect AI assistants, then paste the address into Claude or another MCP-compatible AI.": "NØDE IA n'est plus proposé. Branchez votre propre IA : Aide > Connecter des assistants IA, puis collez l'adresse dans Claude ou une autre IA compatible MCP.",
   "NØDE Logo": "Logo NØDE",
   "OUTPUT": "SORTIE",
   "Of": "De",
