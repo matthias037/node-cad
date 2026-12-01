@@ -37,6 +37,7 @@
   "Add setup": "Add setup",
   "Add sheet (not implemented)": "Add sheet (not implemented)",
   "Add this address to your AI as an MCP server: in Claude, Settings > Connectors > Add custom connector. The AI then works in this tab, under your eyes. Anyone who has the address can drive this tab: give it to no one.": "Add this address to your AI as an MCP server: in Claude, Settings > Connectors > Add custom connector. The AI then works in this tab, under your eyes. Anyone who has the address can drive this tab: give it to no one.",
+  "Add this address to your AI as an MCP server: in Claude, Settings > Connectors > Add custom connector. The AI then works in this tab, under your eyes. The address stays the same in this browser, also after a reload, until you stop the link. Anyone who has the address can drive this tab: give it to no one.": "Add this address to your AI as an MCP server: in Claude, Settings > Connectors > Add custom connector. The AI then works in this tab, under your eyes. The address stays the same in this browser, also after a reload, until you stop the link. Anyone who has the address can drive this tab: give it to no one.",
   "Add to New Folder": "Add to New Folder",
   "Add to design": "Add to design",
   "Add tool": "Add tool",

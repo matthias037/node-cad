@@ -37,6 +37,7 @@
   "Add setup": "Ajouter un montage",
   "Add sheet (not implemented)": "Ajouter une feuille (pas encore disponible)",
   "Add this address to your AI as an MCP server: in Claude, Settings > Connectors > Add custom connector. The AI then works in this tab, under your eyes. Anyone who has the address can drive this tab: give it to no one.": "Ajoutez cette adresse à votre IA comme serveur MCP : dans Claude, Réglages > Connecteurs > Ajouter un connecteur personnalisé. L'IA travaille alors dans cet onglet, sous vos yeux. Toute personne qui a l'adresse peut piloter cet onglet : ne la donnez à personne.",
+  "Add this address to your AI as an MCP server: in Claude, Settings > Connectors > Add custom connector. The AI then works in this tab, under your eyes. The address stays the same in this browser, also after a reload, until you stop the link. Anyone who has the address can drive this tab: give it to no one.": "Ajoutez cette adresse à votre IA comme serveur MCP : dans Claude, Réglages > Connecteurs > Ajouter un connecteur personnalisé. L'IA travaille alors dans cet onglet, sous vos yeux. L'adresse reste la même dans ce navigateur, même après un rechargement, tant que vous ne coupez pas la liaison. Toute personne qui a l'adresse peut piloter cet onglet : ne la donnez à personne.",
   "Add to New Folder": "Ajouter à un nouveau dossier",
   "Add to design": "Ajouter à la conception",
   "Add tool": "Ajouter un outil",
