@@ -271,7 +271,10 @@ fn reponse(id: Value, resultat: Value) -> Value {
 /// messages de l'IA, dans le temps d'une image.
 pub fn pump(app: &mut SolveApp, ctx: &egui::Context) {
     // Une liaison ouverte avant le rechargement de la page reprend toute seule, à la même adresse.
-    if app.agent_chat.relais.is_none() && !REPRISE_VUE.with(|v| v.replace(true)) && jeton_garde().is_some() {
+    // L'hôte branche sa mémoire après le démarrage : les premières images peuvent passer avant, et la
+    // reprise n'est comptée comme tentée qu'une fois la mémoire là.
+    let memoire_prete = MEMOIRE.with(|c| c.borrow().is_some());
+    if app.agent_chat.relais.is_none() && memoire_prete && !REPRISE_VUE.with(|v| v.replace(true)) && jeton_garde().is_some() {
         demarrer(app, ctx);
     }
     pump_budget(app, ctx, FRAME_BUDGET_MS);
