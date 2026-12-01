@@ -457,6 +457,14 @@ pub fn tool_definitions_with(opts: Options) -> Vec<Value> {
             Effect::Files,
         ),
         tool(
+            "version",
+            "Version",
+            "Which NØDE CAD this is: the app's version, the commit and the day it was built, and where it runs. Read it \
+             before retesting a bug, to know whether the build has changed.",
+            obj(json!({}), &[]),
+            Effect::ReadOnly,
+        ),
+        tool(
             "skill_reference",
             "Skill reference",
             "Read a document of NØDE CAD's bundled agent skills (node-cad-modeling, node-cad-mechanisms, \
@@ -1035,6 +1043,13 @@ fn dispatch(b: &mut dyn Backend, name: &str, a: &Map<String, Value>) -> Result<V
             None => exec(b, "diagnostics.crash_reports", pick(a, &["limit"])),
         },
         "skill_reference" => crate::skill_reference::read(a),
+        "version" => Ok(json!({
+            "app": "NØDE CAD",
+            "version": env!("CARGO_PKG_VERSION"),
+            "commit": env!("NODECAD_COMMIT"),
+            "built": env!("NODECAD_BUILT"),
+            "runs_in": b.describe(),
+        })),
         "running" => b.call("control.running", json!({})),
         "undo" => exec(b, "edit.undo", json!({})),
         "redo" => exec(b, "edit.redo", json!({})),
@@ -1252,6 +1267,7 @@ fn batch_step(step: &Value) -> Result<(String, Value, Option<Narrow>), String> {
         "pending" => Err("`pending` is a tool, not a command: call it on its own".into()),
         "running" => Err("`running` is a tool, not a command: call it on its own".into()),
         "skill_reference" => Err("`skill_reference` is a tool, not a command: call it on its own".into()),
+        "version" => Err("`version` is a tool, not a command: call it on its own".into()),
         // An engine command: the step goes as it is.
         _ => Ok((String::new(), Value::Null, None)),
     }
@@ -1280,6 +1296,7 @@ const TOOL_STEPS: &[&str] = &[
     "set_parameter",
     "skill_reference",
     "undo",
+    "version",
 ];
 
 /// Names for an error message: at most 40 of them.

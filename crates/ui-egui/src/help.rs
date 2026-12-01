@@ -293,7 +293,8 @@ fn connect_web(app: &mut SolveApp, ctx: &egui::Context) {
                 ui,
                 crate::i18n::tr_label(
                     "Add this address to your AI as an MCP server: in Claude, Settings > Connectors > Add custom connector. The AI then \
-                     works in this tab, under your eyes. Anyone who has the address can drive this tab: give it to no one.",
+                     works in this tab, under your eyes. The address stays the same in this browser, also after a reload, until you \
+                     stop the link. Anyone who has the address can drive this tab: give it to no one.",
                 ),
                 ui_kit::Text::Note("connect_web_note"),
             );

@@ -32,6 +32,42 @@ thread_local! {
     static HORS_IMAGE: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
+/// Où l'hôte garde le jeton de la liaison d'un chargement de la page au suivant (le stockage local
+/// du navigateur) : la même adresse ressert après un rechargement, un plantage de l'onglet ou la
+/// fermeture du navigateur, jusqu'à « Couper la liaison ».
+pub struct Memoire {
+    pub lire: Rc<dyn Fn() -> Option<String>>,
+    pub ecrire: Rc<dyn Fn(Option<&str>)>,
+}
+
+thread_local! {
+    static MEMOIRE: RefCell<Option<Memoire>> = const { RefCell::new(None) };
+    /// La reprise d'une liaison gardée n'est tentée qu'une fois par chargement.
+    static REPRISE_VUE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// L'hôte dit où garder le jeton.
+pub fn memoire(m: Memoire) {
+    MEMOIRE.with(|c| *c.borrow_mut() = Some(m));
+}
+
+/// Un jeton du relais : 43 caractères de base64 pour URL (ce que le site émet et accepte).
+fn jeton_valide(j: &str) -> bool {
+    j.len() == 43 && j.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
+fn jeton_garde() -> Option<String> {
+    MEMOIRE.with(|c| c.borrow().as_ref().and_then(|m| (m.lire)())).filter(|j| jeton_valide(j))
+}
+
+fn garder(jeton: Option<&str>) {
+    MEMOIRE.with(|c| {
+        if let Some(m) = c.borrow().as_ref() {
+            (m.ecrire)(jeton);
+        }
+    });
+}
+
 /// L'hôte (la page web) dit comment faire tourner le relais hors des images.
 pub fn hors_image(f: Rc<dyn Fn()>) {
     HORS_IMAGE.with(|h| *h.borrow_mut() = Some(f));
@@ -125,7 +161,13 @@ impl Relais {
     }
 
     fn ouvrir(&self) {
-        self.envoyer("POST", format!("{SITE}/api/cad/mcp/session"), Some(json!({})), 20, Arrivee::Session);
+        // Le jeton gardé par ce navigateur est redemandé : le site rend la même adresse, que la session
+        // existe encore ou qu'il l'ait oubliée (onglet fermé plus de deux minutes, site redémarré).
+        let corps = match self.jeton.clone().or_else(jeton_garde) {
+            Some(j) => json!({"reprendre": j}),
+            None => json!({}),
+        };
+        self.envoyer("POST", format!("{SITE}/api/cad/mcp/session"), Some(corps), 20, Arrivee::Session);
     }
 
     fn ecouter(&mut self) {
@@ -156,6 +198,7 @@ impl Relais {
                     Ok(v) => match (v.get("jeton").and_then(Value::as_str), v.get("adresse").and_then(Value::as_str)) {
                         (Some(j), Some(adr)) => {
                             self.jeton = Some(j.to_string());
+                            garder(Some(j));
                             self.etat = Etat::Prete { adresse: adr.to_string() };
                         }
                         _ => self.coupure("réponse du site incomplète".into(), maintenant),
@@ -175,12 +218,12 @@ impl Relais {
                                 }
                             }
                         }
-                        // La session a expiré (site redémarré, onglet resté longtemps caché) : une nouvelle
-                        // adresse, à redonner à l'IA.
+                        // Le site a oublié la session (redémarré, onglet resté longtemps caché) : elle est
+                        // rouverte avec le même jeton, l'adresse donnée à l'IA reste bonne.
                         Ok((404, _)) => {
-                            self.jeton = None;
                             self.etat = Etat::Ouverture;
                             self.ouvrir();
+                            self.jeton = None;
                         }
                         Ok((code, _)) => self.pause(format!("HTTP {code}"), maintenant),
                         Err(e) => self.pause(e, maintenant),
@@ -227,6 +270,10 @@ fn reponse(id: Value, resultat: Value) -> Value {
 /// Le relais de l'onglet, chaque image : ce que le site a répondu, l'attente suivante, puis les
 /// messages de l'IA, dans le temps d'une image.
 pub fn pump(app: &mut SolveApp, ctx: &egui::Context) {
+    // Une liaison ouverte avant le rechargement de la page reprend toute seule, à la même adresse.
+    if app.agent_chat.relais.is_none() && !REPRISE_VUE.with(|v| v.replace(true)) && jeton_garde().is_some() {
+        demarrer(app, ctx);
+    }
     pump_budget(app, ctx, FRAME_BUDGET_MS);
 }
 
@@ -357,4 +404,5 @@ pub fn arreter(app: &mut SolveApp) {
     if let Some(r) = app.agent_chat.relais.take() {
         r.fermer();
     }
+    garder(None);
 }

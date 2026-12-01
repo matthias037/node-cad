@@ -1293,6 +1293,22 @@ mod web {
                 )
                 .await;
             if result.is_ok() {
+                // La liaison du relais MCP survit au rechargement : son jeton reste dans ce navigateur.
+                {
+                    const CLE: &str = "nodecad.relais-mcp";
+                    let stockage = || web_sys::window().and_then(|w| w.local_storage().ok().flatten());
+                    solidcraft_ui_egui::agent_chat::relais_mcp::memoire(solidcraft_ui_egui::agent_chat::relais_mcp::Memoire {
+                        lire: std::rc::Rc::new(move || stockage().and_then(|s| s.get_item(CLE).ok().flatten())),
+                        ecrire: std::rc::Rc::new(move |jeton| {
+                            if let Some(s) = stockage() {
+                                let _ = match jeton {
+                                    Some(j) => s.set_item(CLE, j),
+                                    None => s.remove_item(CLE),
+                                };
+                            }
+                        }),
+                    });
+                }
                 // Le relais MCP répond aussi quand l'onglet est caché (l'IA est dans un autre onglet) :
                 // le navigateur n'y dessine plus d'image, mais les réponses du réseau arrivent.
                 let runner = runner.clone();
